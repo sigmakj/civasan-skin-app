@@ -5,7 +5,7 @@ services:
     name: civasan-skin-server
     runtime: node
     rootDir: server
-    plan: starter
+    plan: free
     region: singapore
     buildCommand: npm ci
     startCommand: npm start
