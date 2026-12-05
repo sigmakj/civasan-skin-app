@@ -49,6 +49,20 @@ npx eas-cli@latest submit --platform android                     # Google Play (
 
 앱 ID는 `com.shibasan.skin`으로 잡아 두었어요. 실제 회사 도메인에 맞게 `app/app.json`에서 바꿔 주세요. 아이콘은 Expo 기본 이미지라 `app/assets/`의 파일을 시바산 로고로 바꿔야 해요.
 
+## 4. 분석 서버를 클라우드에 올리기 (Render)
+
+컴퓨터를 켜 두지 않아도 앱이 동작하게 하려면 서버를 클라우드에 올려요. 저장소에 `render.yaml`이 들어 있어서 클릭 몇 번이면 돼요.
+
+1. https://render.com 에 GitHub 계정으로 가입해요.
+2. Dashboard → **New** → **Blueprint**를 누르고 `civasan-skin-app` 저장소를 골라요.
+3. `ANTHROPIC_API_KEY` 칸에 API 키를 붙여넣고 **Apply**를 눌러요. (`APP_TOKEN`은 자동으로 만들어져요.)
+4. 배포가 끝나면 `https://civasan-skin-server-xxxx.onrender.com` 같은 주소가 생겨요. 주소 뒤에 `/health`를 붙여 열었을 때 `{"ok":true}`가 보이면 성공이에요.
+5. Render의 서비스 → **Environment**에서 `APP_TOKEN` 값을 복사해 두세요. 앱 빌드할 때 필요해요.
+
+기본 요금제는 `starter`(유료, 항상 켜짐)로 잡혀 있어요. 테스트만 할 거라면 `render.yaml`의 `plan`을 `free`로 바꿔도 되는데, 무료는 한동안 안 쓰면 잠들어서 첫 분석이 1분쯤 늦어요.
+
+서버 보호: `APP_TOKEN`이 맞지 않는 요청은 거절하고, IP 하나당 한 시간에 `RATE_LIMIT_PER_HOUR`번(기본 20번)까지만 분석해요.
+
 ## 제품 목록 고치기
 
 `server/products.json`만 고치면 앱을 다시 빌드하지 않아도 추천이 바뀌어요. AI는 이 목록 안에서만 고르고, 서버가 목록에 없는 id는 버려요.
