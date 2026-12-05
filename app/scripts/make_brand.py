@@ -48,11 +48,13 @@ def pad(im, size):
 
 if __name__ == "__main__":
     j = lambda n: os.path.join(OUT, n)
-    square(1024, INK, WHITE, 0.52).convert("RGB").save(j("icon.png"))
-    Image.new("RGBA", (512, 512), INK + (255,)).save(j("android-icon-background.png"))
-    symbol(512, WHITE, 0.40).save(j("android-icon-foreground.png"))
+    # 앱 아이콘: 미색 바탕 + 검정 심볼과 워드마크 (시작 화면과 같은 구성)
+    ic = Image.new("RGBA", (1024, 1024), PAPER + (255,)); lk = lockup(600, INK)
+    ic.alpha_composite(lk, ((1024 - lk.width) // 2, (1024 - lk.height) // 2)); ic.convert("RGB").save(j("icon.png"))
+    Image.new("RGBA", (512, 512), PAPER + (255,)).save(j("android-icon-background.png"))
+    symbol(512, INK, 0.40).save(j("android-icon-foreground.png"))
     symbol(432, WHITE, 0.40).save(j("android-icon-monochrome.png"))
-    square(48, INK, WHITE, 0.6).save(j("favicon.png"))
+    square(48, PAPER, INK, 0.6).save(j("favicon.png"))
     pad(lockup(720, INK), 1024).save(j("splash-icon.png"))
     pad(lockup(720, WHITE), 1024).save(j("splash-icon-dark.png"))
     symbol(256, WHITE, 0.8).save(j("logo-mark.png"))
