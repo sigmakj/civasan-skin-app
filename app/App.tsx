@@ -80,10 +80,10 @@ function Main() {
       <StatusBar style="auto" />
       <ScrollView ref={scroll} contentContainerStyle={s.page}>
         <View style={s.brand}>
-          <View style={s.logo}><Text style={s.logoText}>시</Text></View>
+          <View style={s.logo}><Image source={require("./assets/logo-mark.png")} style={s.logoImg} accessibilityLabel="시바산 로고" /></View>
           <View>
             <Text style={s.brandName}>시바산</Text>
-            <Text style={s.brandSub}>AI SKIN ANALYSIS</Text>
+            <Text style={s.brandSub}>CIVASAN · AI SKIN ANALYSIS</Text>
           </View>
         </View>
 
@@ -275,7 +275,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   page: { padding: 16, paddingBottom: 40, gap: 16 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" },
-  logoText: { color: t.onAccent, fontWeight: "700", fontSize: 15 },
+  logoImg: { width: 26, height: 26 },
   brandName: { color: t.ink, fontSize: 18, fontWeight: "700" },
   brandSub: { color: t.muted, fontSize: 11, letterSpacing: 1 },
   h1: { color: t.ink, fontSize: 24, fontWeight: "700", lineHeight: 32 },
