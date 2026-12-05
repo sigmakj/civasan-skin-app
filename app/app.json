@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "시바산 피부 진단",
+    "name": "CIVASAN 피부 진단",
     "slug": "shibasan-skin",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#DDEEE9",
+        "backgroundColor": "#F7F6F3",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -35,6 +35,19 @@
           "photosPermission": "피부 분석용 사진을 고르기 위해 사진 보관함에 접근해요.",
           "cameraPermission": "피부 분석용 얼굴 사진을 찍기 위해 카메라를 사용해요.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F6F3",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#101010"
+          }
         }
       ]
     ]

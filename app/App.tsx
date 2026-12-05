@@ -80,10 +80,10 @@ function Main() {
       <StatusBar style="auto" />
       <ScrollView ref={scroll} contentContainerStyle={s.page}>
         <View style={s.brand}>
-          <View style={s.logo}><Text style={s.logoText}>시</Text></View>
+          <View style={s.logo}><Image source={require("./assets/logo-mark.png")} style={s.logoImg} accessibilityLabel="시바산 로고" /></View>
           <View>
-            <Text style={s.brandName}>시바산</Text>
-            <Text style={s.brandSub}>AI SKIN ANALYSIS</Text>
+            <Text style={s.brandName}>CIVASAN</Text>
+            <Text style={s.brandSub}>시바산 AI 피부 진단</Text>
           </View>
         </View>
 
@@ -274,10 +274,10 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: t.bg },
   page: { padding: 16, paddingBottom: 40, gap: 16 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" },
-  logoText: { color: t.onAccent, fontWeight: "700", fontSize: 15 },
-  brandName: { color: t.ink, fontSize: 18, fontWeight: "700" },
-  brandSub: { color: t.muted, fontSize: 11, letterSpacing: 1 },
+  logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#111111", alignItems: "center", justifyContent: "center" },
+  logoImg: { width: 26, height: 26 },
+  brandName: { color: t.ink, fontSize: 17, fontWeight: "300", letterSpacing: 5 },
+  brandSub: { color: t.muted, fontSize: 11, letterSpacing: 0.5 },
   h1: { color: t.ink, fontSize: 24, fontWeight: "700", lineHeight: 32 },
   h2: { color: t.ink, fontSize: 19, fontWeight: "700" },
   lead: { color: t.muted, fontSize: 15, lineHeight: 22, marginTop: 6 },

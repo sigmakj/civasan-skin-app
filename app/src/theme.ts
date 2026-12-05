@@ -1,13 +1,13 @@
 import { useColorScheme } from "react-native";
 
 const light = {
-  bg: "#F3F5F4", surface: "#FFFFFF", ink: "#18201E", muted: "#5E6B67", line: "#DCE3E0",
-  accent: "#1F6B5C", accentSoft: "#DDEEE9", onAccent: "#FFFFFF", warm: "#C26A4A",
+  bg: "#F7F6F3", surface: "#FFFFFF", ink: "#111111", muted: "#6B6A66", line: "#E2E0DA",
+  accent: "#111111", accentSoft: "#ECEBE7", onAccent: "#FFFFFF", warm: "#B5653F",
   good: "#2E8B57", warn: "#B07E14", bad: "#C0453A",
 };
 const dark: typeof light = {
-  bg: "#101614", surface: "#18201E", ink: "#E7EEEB", muted: "#9AA9A4", line: "#2B3633",
-  accent: "#5FBFA8", accentSoft: "#1D3530", onAccent: "#0D1412", warm: "#E08D6D",
+  bg: "#101010", surface: "#1A1A19", ink: "#EDEDEA", muted: "#A3A29D", line: "#2E2E2C",
+  accent: "#EDEDEA", accentSoft: "#2A2A28", onAccent: "#111111", warm: "#E0956F",
   good: "#5CC48A", warn: "#E0B04A", bad: "#E57368",
 };
 export type Theme = typeof light;
