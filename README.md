@@ -59,7 +59,7 @@ npx eas-cli@latest submit --platform android                     # Google Play (
 4. 배포가 끝나면 `https://civasan-skin-server-xxxx.onrender.com` 같은 주소가 생겨요. 주소 뒤에 `/health`를 붙여 열었을 때 `{"ok":true}`가 보이면 성공이에요.
 5. Render의 서비스 → **Environment**에서 `APP_TOKEN` 값을 복사해 두세요. 앱 빌드할 때 필요해요.
 
-기본 요금제는 `starter`(유료, 항상 켜짐)로 잡혀 있어요. 테스트만 할 거라면 `render.yaml`의 `plan`을 `free`로 바꿔도 되는데, 무료는 한동안 안 쓰면 잠들어서 첫 분석이 1분쯤 늦어요.
+지금은 테스트용 무료 요금제(`plan: free`)로 잡혀 있어요. 무료는 15분쯤 안 쓰면 잠들어서, 잠든 뒤 첫 분석이 1분쯤 늦어요. 실제 서비스할 때는 `render.yaml`의 `plan`을 `starter`(유료, 항상 켜짐)로 바꾸세요.
 
 서버 보호: `APP_TOKEN`이 맞지 않는 요청은 거절하고, IP 하나당 한 시간에 `RATE_LIMIT_PER_HOUR`번(기본 20번)까지만 분석해요.
 
