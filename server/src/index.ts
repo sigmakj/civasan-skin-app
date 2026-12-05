@@ -99,7 +99,7 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": "*",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-headers": "content-type, x-app-token",
     "access-control-allow-methods": "GET, POST, OPTIONS",
   });
   res.end(JSON.stringify(body));
@@ -115,12 +115,30 @@ async function readJson(req: IncomingMessage): Promise<any> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
+// 공개 서버로 올렸을 때 API 사용량이 새지 않도록 하는 최소한의 보호
+// APP_TOKEN: 설정하면 앱이 같은 값을 x-app-token 헤더로 보내야 분석이 돼요.
+// RATE_LIMIT_PER_HOUR: IP 하나당 한 시간 분석 횟수 (기본 20).
+const APP_TOKEN = process.env.APP_TOKEN ?? "";
+const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_HOUR ?? 20);
+const hits = new Map<string, number[]>();
+function allow(ip: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3600_000);
+  if (recent.length >= RATE_LIMIT) { hits.set(ip, recent); return false; }
+  recent.push(now); hits.set(ip, recent);
+  return true;
+}
+const clientIp = (req: IncomingMessage) =>
+  String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.socket.remoteAddress || "unknown";
+
 createServer(async (req, res) => {
   try {
     if (req.method === "OPTIONS") return send(res, 204, {});
     if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
     if (req.method === "GET" && req.url === "/products") return send(res, 200, loadProducts());
     if (req.method === "POST" && req.url === "/analyze") {
+      if (APP_TOKEN && req.headers["x-app-token"] !== APP_TOKEN) return send(res, 401, { error: "unauthorized", message: "앱 인증에 실패했어요. 앱을 최신 버전으로 업데이트해 주세요." });
+      if (!allow(clientIp(req))) return send(res, 429, { error: "rate_limited", message: "짧은 시간에 분석을 너무 많이 했어요. 잠시 후 다시 시도해 주세요." });
       const body = await readJson(req);
       const image = typeof body?.imageBase64 === "string" ? body.imageBase64 : "";
       if (!image) return send(res, 400, { error: "no_image", message: "사진이 없어요." });
