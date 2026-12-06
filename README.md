@@ -63,6 +63,17 @@ npx eas-cli@latest submit --platform android                     # Google Play (
 
 서버 보호: `APP_TOKEN`이 맞지 않는 요청은 거절하고, IP 하나당 한 시간에 `RATE_LIMIT_PER_HOUR`번(기본 20번)까지만 분석해요.
 
+## 5. 휴대폰에 설치할 APK 만들기 (컴퓨터 없이)
+
+GitHub가 대신 안드로이드 설치 파일(APK)을 만들어 줘요. Expo 계정이나 개발 도구는 필요 없어요.
+
+1. (처음 한 번) 저장소 **Settings → Secrets and variables → Actions → New repository secret**에서 이름 `APP_TOKEN`, 값은 Render의 `APP_TOKEN` 값을 넣어요.
+2. 저장소 **Actions → "Android APK 만들기" → Run workflow**를 누르고, 서버 주소(예: `https://civasan-skin-server.onrender.com`)를 넣고 실행해요.
+3. 15~20분 뒤 실행이 끝나면 그 화면 아래 **Artifacts**의 `civasan-skin-apk`를 내려받아요(zip 안에 APK가 있어요).
+4. 안드로이드 폰에서 APK를 열어 설치해요. "출처를 알 수 없는 앱" 설치를 허용해야 할 수 있어요.
+
+이 APK는 테스트용 서명이에요. Google Play에 올릴 때는 3번의 EAS Build로 정식 서명된 파일을 만들어야 해요. 아이폰은 Apple 정책상 이렇게 직접 설치할 수 없어서 TestFlight(Apple 개발자 계정 필요)를 써야 해요.
+
 ## 제품 목록 고치기
 
 `server/products.json`만 고치면 앱을 다시 빌드하지 않아도 추천이 바뀌어요. AI는 이 목록 안에서만 고르고, 서버가 목록에 없는 id는 버려요.
