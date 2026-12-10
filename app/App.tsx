@@ -8,8 +8,8 @@ import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { analyzeSkin, ApiError } from "./src/api";
 import { EXAMPLE } from "./src/example";
-import { clamp, tone, useTheme, won, word, type Theme } from "./src/theme";
-import { METRICS, type Analysis, type RoutineStep } from "./src/types";
+import { clamp, SEVERITY, sevColor, tone, useTheme, won, word, type Theme } from "./src/theme";
+import { METRICS, ZONE_NAMES, type Analysis, type RoutineStep, type Zone, type ZoneId } from "./src/types";
 
 const AGES = ["10대", "20대", "30대", "40대", "50대 이상"];
 const CONCERNS = ["건조함", "번들거림", "여드름·트러블", "넓은 모공", "잡티·기미", "주름·탄력", "붉은기·민감"];
@@ -162,10 +162,57 @@ function Report({ r, t, s, onReset }: { r: Analysis; t: Theme; s: S; onReset: ()
         <Text style={s.body}>{r.summary}</Text>
       </View>
 
+      {r.photoQuality ? (
+        <View style={[s.panel, { gap: 6 }]}>
+          <View style={s.metricTop}>
+            <Text style={s.label}>사진 품질 · 분석 신뢰도</Text>
+            <Text style={[s.tag, r.photoQuality.confidence === "낮음" && { color: t.bad }]}>신뢰도 {r.photoQuality.confidence}</Text>
+          </View>
+          {r.photoQuality.issues.length === 0
+            ? <Text style={s.small}>조명과 각도가 좋아서 정확하게 분석했어요.</Text>
+            : r.photoQuality.issues.map((x, i) => <Text key={i} style={s.small}>• {x}</Text>)}
+          {r.photoQuality.confidence === "낮음" ? <Text style={[s.small, { color: t.bad }]}>밝은 자연광에서 맨얼굴 정면으로 다시 찍으면 더 정확해요.</Text> : null}
+        </View>
+      ) : null}
+
+      {r.topConcerns?.length ? (
+        <View style={s.panel}>
+          <Text style={s.label}>가장 먼저 관리할 고민</Text>
+          {r.topConcerns.map((c, i) => (
+            <View key={i} style={s.routineStep}>
+              <Text style={s.stepNum}>{i + 1}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[s.body, { fontWeight: "700" }]}>{c.title} <Text style={s.mutedSmall}>· {c.zone}</Text></Text>
+                <Text style={s.small}>{c.why}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {r.zones?.length ? (
+        <View style={s.panel}>
+          <Text style={s.label}>부위별 분석</Text>
+          <FaceMap zones={r.zones} t={t} s={s} />
+          {r.zones.map((z) => (
+            <View key={z.zone} style={s.zoneRow}>
+              <View style={s.metricTop}>
+                <Text style={[s.body, { fontWeight: "700" }]}>{ZONE_NAMES[z.zone] ?? z.zone}</Text>
+                <Text style={[s.sevChip, { borderColor: sevColor(t, z.severity), color: sevColor(t, z.severity) }]}>{SEVERITY[Math.max(0, Math.min(3, z.severity))]}</Text>
+              </View>
+              {z.findings.map((f, i) => <Text key={i} style={s.small}>• {f}</Text>)}
+              {z.care ? <Text style={s.mutedSmall}>관리: {z.care}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <View style={s.panel}>
-        <Text style={s.label}>항목별 상태</Text>
-        {METRICS.map(([k, name]) => {
-          const v = clamp(r.metrics?.[k]?.score);
+        <Text style={s.label}>항목별 상태 ({METRICS.filter(([k]) => r.metrics?.[k]).length}개 지표)</Text>
+        {METRICS.filter(([k]) => r.metrics?.[k]).map(([k, name]) => {
+          const m = r.metrics[k]!;
+          const v = clamp(m.score);
+          const where = (m.zones ?? []).map((id) => ZONE_NAMES[id as ZoneId]).filter(Boolean).join(", ");
           return (
             <View key={k} style={{ gap: 4 }}>
               <View style={s.metricTop}>
@@ -173,10 +220,11 @@ function Report({ r, t, s, onReset }: { r: Analysis; t: Theme; s: S; onReset: ()
                 <Text style={s.mono}>{v}/100</Text>
               </View>
               <View style={s.bar}><View style={[s.barFill, { width: `${v}%`, backgroundColor: tone(t, v) }]} /></View>
-              <Text style={s.mutedSmall}>{r.metrics?.[k]?.note}</Text>
+              <Text style={s.mutedSmall}>{m.note}{where ? ` (${where})` : ""}</Text>
             </View>
           );
         })}
+        <Text style={s.mutedSmall}>점수 기준: 85 이상 양호 · 70~84 가벼운 관리 · 55~69 관리 필요 · 54 이하 집중 관리</Text>
       </View>
 
       <View style={s.panel}>
@@ -224,6 +272,38 @@ function Report({ r, t, s, onReset }: { r: Analysis; t: Theme; s: S; onReset: ()
       </View>
 
       <Btn s={s} primary label="다시 진단하기" onPress={onReset} />
+    </View>
+  );
+}
+
+// 얼굴 윤곽 위에 부위별 상태를 점으로 표시
+const ZONE_POS: Record<ZoneId, { left: string; top: string }> = {
+  forehead: { left: "50%", top: "16%" }, eyes: { left: "50%", top: "37%" }, nose: { left: "50%", top: "54%" },
+  leftCheek: { left: "24%", top: "58%" }, rightCheek: { left: "76%", top: "58%" }, chin: { left: "50%", top: "86%" },
+};
+function FaceMap({ zones, t, s }: { zones: Zone[]; t: Theme; s: S }) {
+  return (
+    <View style={s.faceWrap} accessibilityLabel="부위별 상태 얼굴 지도">
+      <View style={s.faceOval}>
+        {zones.map((z) => {
+          const pos = ZONE_POS[z.zone];
+          if (!pos) return null;
+          return (
+            <View key={z.zone} style={[s.faceDot, { left: pos.left as `${number}%`, top: pos.top as `${number}%` }]}>
+              <View style={[s.faceDotInner, { backgroundColor: sevColor(t, z.severity) }]} />
+              <Text style={s.faceLabel}>{ZONE_NAMES[z.zone]}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <View style={[s.row, { justifyContent: "center", gap: 14 }]}>
+        {[0, 2, 3].map((n) => (
+          <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <View style={[s.faceDotInner, { backgroundColor: sevColor(t, n) }]} />
+            <Text style={s.mutedSmall}>{n === 0 ? "양호·가벼움" : SEVERITY[n]}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -320,6 +400,13 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   routineStep: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: t.accentSoft, color: t.accent, fontSize: 12, fontWeight: "700", textAlign: "center", lineHeight: 22, overflow: "hidden" },
   stepProduct: { color: t.accent, fontSize: 15, fontWeight: "700" },
+  zoneRow: { gap: 3, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.line },
+  sevChip: { fontSize: 12, fontWeight: "700", borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden" },
+  faceWrap: { alignItems: "center", gap: 10, paddingVertical: 6 },
+  faceOval: { width: 200, height: 260, borderRadius: 100, borderWidth: 1.5, borderColor: t.line, backgroundColor: t.bg },
+  faceDot: { position: "absolute", width: 80, marginLeft: -40, marginTop: -9, alignItems: "center", gap: 2 },
+  faceDotInner: { width: 14, height: 14, borderRadius: 7 },
+  faceLabel: { color: t.muted, fontSize: 11 },
   doctor: { borderLeftWidth: 3, borderLeftColor: t.warm, backgroundColor: t.bg, padding: 12, borderRadius: 8, gap: 2 },
   disclaimer: { color: t.muted, fontSize: 12, lineHeight: 18, borderTopWidth: 1, borderTopColor: t.line, paddingTop: 14 },
 });

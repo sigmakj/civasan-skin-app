@@ -21,7 +21,14 @@ const PORT = Number(process.env.PORT ?? 8787);
 const MAX_BODY = 8 * 1024 * 1024; // base64 사진 최대 약 6MB
 const client = new Anthropic(); // ANTHROPIC_API_KEY 환경 변수 사용
 
-const Metric = z.object({ score: z.number(), note: z.string() });
+const Metric = z.object({ score: z.number(), note: z.string(), zones: z.array(z.string()) });
+const ZONE_IDS = ["forehead", "eyes", "nose", "leftCheek", "rightCheek", "chin"] as const;
+const Zone = z.object({
+  zone: z.enum(ZONE_IDS),
+  severity: z.number(), // 0 양호 · 1 가벼움 · 2 보통 · 3 집중 관리
+  findings: z.array(z.string()),
+  care: z.string(),
+});
 const RoutineStep = z.object({ step: z.string(), productId: z.string(), tip: z.string() });
 const Analysis = z.object({
   valid: z.boolean(),
@@ -30,10 +37,17 @@ const Analysis = z.object({
   skinType: z.string(),
   skinAge: z.string(),
   summary: z.string(),
-  metrics: z.object({
-    hydration: Metric, oil: Metric, pores: Metric, wrinkles: Metric,
-    pigmentation: Metric, acne: Metric, sensitivity: Metric,
+  photoQuality: z.object({
+    score: z.number(),
+    confidence: z.enum(["높음", "보통", "낮음"]),
+    issues: z.array(z.string()),
   }),
+  metrics: z.object({
+    hydration: Metric, oil: Metric, pores: Metric, wrinkles: Metric, elasticity: Metric,
+    pigmentation: Metric, redness: Metric, acne: Metric, texture: Metric, darkCircles: Metric, sensitivity: Metric,
+  }),
+  zones: z.array(Zone),
+  topConcerns: z.array(z.object({ title: z.string(), zone: z.string(), why: z.string() })),
   routine: z.object({ morning: z.array(RoutineStep), evening: z.array(RoutineStep) }),
   goodIngredients: z.array(z.string()),
   avoidIngredients: z.array(z.string()),
@@ -51,8 +65,14 @@ function buildPrompt(age: string, concerns: string[], products: Product[]): stri
 
 규칙:
 - 사진에 사람의 얼굴 피부가 충분히 보이지 않으면 valid=false, invalidReason에 짧은 이유와 다시 찍는 방법을 쓰고 나머지는 빈 값/0으로 채우세요. 그 외에는 valid=true, invalidReason="".
-- 점수는 0~100 정수, 높을수록 좋은 상태입니다 (acne 점수가 높으면 트러블이 적음, sensitivity 점수가 높으면 진정된 상태).
-- 모든 텍스트는 친근한 한국어 해요체. note는 25자 이내, summary는 2문장.
+- 피부과 상담실의 시진(눈으로 보는 진찰) 순서처럼 분석하세요: ① 사진 품질 확인 → ② 얼굴 부위별 관찰 → ③ 항목별 점수 → ④ 가장 중요한 고민 순위 → ⑤ 관리 계획. 사진에 실제로 보이는 근거만 쓰고, 보이지 않는 것은 추측하지 마세요.
+- photoQuality: score 0~100, confidence는 분석 신뢰도("높음"/"보통"/"낮음"), issues는 정확도를 떨어뜨리는 요소(예: "조명이 노랗고 어두워요", "화장으로 결이 가려져요", "얼굴이 기울어 왼쪽 볼이 잘 안 보여요"). 문제가 없으면 빈 배열. 품질이 낮으면 해당 항목 점수는 보수적으로 매기세요.
+- 점수(metrics.*.score, overall)는 0~100 정수, 높을수록 좋은 상태입니다. acne는 높을수록 트러블이 적음, redness는 높을수록 붉은기가 적음, darkCircles는 높을수록 다크서클이 옅음, sensitivity는 높을수록 진정된 상태, texture는 높을수록 결이 매끈함, elasticity는 높을수록 탄력이 좋음.
+  기준: 85 이상 양호, 70~84 가벼운 관리, 55~69 관리 필요, 54 이하 집중 관리.
+- metrics.*.note는 근거가 드러나는 25자 이내 문장(예: "코 옆 모공이 타원형으로 늘어났어요"), metrics.*.zones는 그 특징이 보이는 부위 id 목록(${ZONE_IDS.join(", ")}).
+- zones: 위 6개 부위를 모두, 이 순서대로 한 번씩 쓰세요. severity는 0 양호, 1 가벼움, 2 보통, 3 집중 관리. findings는 그 부위에서 보이는 구체적인 관찰 1~3개(각 20자 이내), care는 그 부위 관리법 한 문장(30자 이내). 사진에서 잘 안 보이는 부위는 severity 0, findings에 "사진에서 잘 보이지 않아요".
+- topConcerns: 가장 먼저 관리할 고민 1~3개를 중요한 순서로. title은 짧은 이름(예: "코·볼 모공 확장"), zone은 부위 이름(한국어), why는 사진 근거와 방치 시 영향 한 문장.
+- 모든 텍스트는 친근한 한국어 해요체. summary는 2~3문장으로 피부 타입, 가장 큰 고민, 관리 방향을 담아요.
 - routine은 아침·저녁 각각 3~5단계이며, 순서대로 시바산 제품으로 구성하세요. 각 단계: step은 단계 이름(예: "세안", "산도 정돈", "보습", "자외선 차단"), productId는 아래 목록의 id, tip은 이 사용자에게 맞춘 사용법 한 문장(30자 이내, 사용 빈도 포함 가능).
   목록에 맞는 제품이 없는 단계(예: 미온수 세안)만 productId를 ""로 두세요. 레티놀·각질·효소 제품은 저녁에, 자외선 차단 제품은 아침에 배치하세요.
 - goodIngredients 3~5개, avoidIngredients 2~3개, lifestyle 2~3개.
@@ -69,7 +89,7 @@ async function analyze(imageBase64: string, mediaType: "image/jpeg" | "image/png
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    output_config: { effort: "medium", format: betaZodOutputFormat(Analysis) },
+    output_config: { effort: "high", format: betaZodOutputFormat(Analysis) },
     messages: [{
       role: "user",
       content: [
@@ -92,7 +112,13 @@ async function analyze(imageBase64: string, mediaType: "image/jpeg" | "image/png
   const withProduct = (steps: z.infer<typeof RoutineStep>[]) =>
     steps.map((st) => ({ ...st, productId: byId.has(st.productId) ? st.productId : "", product: byId.get(st.productId) ?? null }));
   const routine = { morning: withProduct(result.routine.morning), evening: withProduct(result.routine.evening) };
-  return { status: 200, body: { ...result, routine, recommendations } };
+  // 부위는 정해진 순서로, 지표의 부위 id는 아는 것만 남긴다
+  const zoneSet = new Set<string>(ZONE_IDS);
+  const zones = ZONE_IDS.map((id) => result.zones.find((z) => z.zone === id)).filter((z) => z !== undefined);
+  const metrics = Object.fromEntries(
+    Object.entries(result.metrics).map(([k, m]) => [k, { ...m, zones: m.zones.filter((id) => zoneSet.has(id)) }]),
+  );
+  return { status: 200, body: { ...result, metrics, zones, routine, recommendations } };
 }
 
 function send(res: ServerResponse, status: number, body: unknown) {
