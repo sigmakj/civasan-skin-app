@@ -13,7 +13,9 @@ const dark: typeof light = {
 export type Theme = typeof light;
 export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
 
-export const tone = (t: Theme, n: number) => (n >= 75 ? t.good : n >= 55 ? t.warn : t.bad);
-export const word = (n: number) => (n >= 75 ? "좋음" : n >= 55 ? "보통" : "관리 필요");
+export const tone = (t: Theme, n: number) => (n >= 70 ? t.good : n >= 55 ? t.warn : t.bad);
+export const word = (n: number) => (n >= 85 ? "양호" : n >= 70 ? "가벼운 관리" : n >= 55 ? "관리 필요" : "집중 관리");
+export const SEVERITY = ["양호", "가벼움", "보통", "집중 관리"];
+export const sevColor = (t: Theme, n: number) => (n <= 0 ? t.good : n === 1 ? t.good : n === 2 ? t.warn : t.bad);
 export const clamp = (n: unknown) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
 export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
